@@ -35,9 +35,10 @@ const chatSessionTitleMaxLen = 200
 // Chat Sessions
 
 type CreateChatSessionRequest struct {
-	AgentID   string  `json:"agent_id"`
-	Title     string  `json:"title"`
-	ProjectID *string `json:"project_id"`
+	XiaomiRevision string  `json:"xiaomi_revision"`
+	AgentID        string  `json:"agent_id"`
+	Title          string  `json:"title"`
+	ProjectID      *string `json:"project_id"`
 }
 
 func (h *Handler) CreateChatSession(w http.ResponseWriter, r *http.Request) {
@@ -53,6 +54,10 @@ func (h *Handler) CreateChatSession(w http.ResponseWriter, r *http.Request) {
 	var req CreateChatSessionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if req.XiaomiRevision != "" && isMachineCredentialActor(r) {
+		writeError(w, http.StatusForbidden, humanActorOnlyMessage)
 		return
 	}
 	if req.AgentID == "" {
@@ -153,6 +158,24 @@ func (h *Handler) CreateChatSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.XiaomiRevision != "" {
+		var installation pgtype.UUID
+		err := tx.QueryRow(r.Context(), `SELECT id FROM channel_installation WHERE workspace_id=$1 AND agent_id=$2 AND installer_user_id=$3 AND channel_type='xiaomi' AND status='active' AND config->>'revision'=$4 FOR SHARE`, session.WorkspaceID, session.AgentID, session.CreatorID, req.XiaomiRevision).Scan(&installation)
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, 409, "voice channel changed")
+			return
+		}
+		if err != nil {
+			writeError(w, 500, "failed to load voice channel")
+			return
+		}
+		cfg, _ := json.Marshal(map[string]string{"revision": req.XiaomiRevision})
+		_, err = qtx.CreateChannelChatSessionBinding(r.Context(), db.CreateChannelChatSessionBindingParams{ChatSessionID: session.ID, InstallationID: installation, ChannelType: "xiaomi", ChannelChatID: uuidToString(session.ID), ChatType: "p2p", Config: cfg})
+		if err != nil {
+			writeError(w, 500, "failed to bind voice session")
+			return
+		}
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to commit chat session create")
 		return
@@ -928,10 +951,11 @@ func deleteChatSessionRows(ctx context.Context, qtx *db.Queries, session db.Chat
 // Chat Messages
 
 type SendChatMessageRequest struct {
-	Steer         bool     `json:"steer"`
-	SubmissionID  *string  `json:"submission_id"`
-	Content       string   `json:"content"`
-	AttachmentIDs []string `json:"attachment_ids"`
+	XiaomiRevision string   `json:"xiaomi_revision"`
+	Steer          bool     `json:"steer"`
+	SubmissionID   *string  `json:"submission_id"`
+	Content        string   `json:"content"`
+	AttachmentIDs  []string `json:"attachment_ids"`
 }
 
 type SendChatMessageResponse = service.ChatSubmissionResponse
@@ -977,6 +1001,10 @@ func (h *Handler) SendChatMessage(w http.ResponseWriter, r *http.Request) {
 	// can no longer reach. Agent senders bypass to preserve A2A collaboration.
 	session, ok := h.gatePublicChatSessionForUser(w, r, userID, workspaceID, sessionID)
 	if !ok {
+		return
+	}
+	if req.XiaomiRevision != "" && (!submissionID.Valid || req.Steer || len(attachmentIDs) > 0 || isMachineCredentialActor(r)) {
+		writeError(w, 400, "invalid voice submission")
 		return
 	}
 	if submissionID.Valid {
@@ -1085,13 +1113,17 @@ func (h *Handler) SendChatMessage(w http.ResponseWriter, r *http.Request) {
 	// surfaced to the agent under `## On Behalf Of`. actorType/actorID were
 	// resolved above for the invoke gate.
 	var sent *service.DirectChatSendResult
-	if submissionID.Valid {
+	if req.XiaomiRevision != "" {
+		sent, err = h.TaskService.SendXiaomiChatMessage(r.Context(), session, agent, parseUUID(userID), req.Content, submissionID, req.XiaomiRevision)
+	} else if submissionID.Valid {
 		sent, err = h.TaskService.SendDirectChatMessageWithSubmission(r.Context(), session, agent, parseUUID(userID), req.Content, attachmentIDs, actorType, parseUUID(actorID), submissionID, req.Steer)
 	} else {
 		sent, err = h.TaskService.SendDirectChatMessage(r.Context(), session, agent, parseUUID(userID), req.Content, attachmentIDs, actorType, parseUUID(actorID), req.Steer)
 	}
 	if err != nil {
 		switch {
+		case errors.Is(err, service.ErrXiaomiChannelChanged):
+			writeError(w, 409, "voice channel changed")
 		case errors.Is(err, service.ErrChatSubmissionConflict):
 			h.writeChatSubmissionError(w, err)
 		case submissionID.Valid && errors.Is(err, service.ErrChatSessionNotFound):

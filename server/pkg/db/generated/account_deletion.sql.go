@@ -364,6 +364,12 @@ plugin_storage_rows AS (
 inbox AS (
     DELETE FROM inbox_item WHERE recipient_type = 'member' AND recipient_id = $1
 ),
+xiaomi_discovery_rows AS (
+    DELETE FROM xiaomi_discovery WHERE user_id = $1
+),
+xiaomi_installations AS (
+    DELETE FROM channel_installation WHERE installer_user_id = $1 AND channel_type = 'xiaomi'
+),
 pinned_agents AS (
     DELETE FROM chat_pinned_agent WHERE user_id = $1
 ),

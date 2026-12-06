@@ -2660,6 +2660,15 @@ func (s *TaskService) sendDirectChatMessage(
 				return fmt.Errorf("stamp direct chat input owner: %w", err)
 			}
 		}
+		if submission != nil && submission.xiaomiRevision != "" {
+			n, err := qtx.BindXiaomiTurn(ctx, db.BindXiaomiTurnParams{TaskID: task.ID, SessionID: session.ID, WorkspaceID: session.WorkspaceID, UserID: initiatorUserID, AgentID: session.AgentID, Revision: submission.xiaomiRevision})
+			if err != nil {
+				return err
+			}
+			if n != 1 {
+				return ErrXiaomiChannelChanged
+			}
+		}
 		out.Task = task
 
 		// Adopt the onboarding kickoff, if this session still has an unowned one.

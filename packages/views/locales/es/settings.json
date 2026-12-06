@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "Altavoz Xiaomi OH2P",
+    "device": "Altavoz",
+    "alias": "Nombre de llamada",
+    "prompt": "Instrucciones de voz",
+    "default_prompt": "Responde brevemente con lenguaje natural. Guarda los detalles en el chat.",
+    "start": "Inicia el puente de voz en el Mac para detectar los altavoces.",
+    "training": "Configura el entrenamiento privado del altavoz para responder a «帮我找{{alias}}» con «{{alias}}已接通，请提问».",
+    "waiting": "Esperando la frase de activación",
+    "verified": "Respuesta verificada",
+    "offline": "Puente desconectado",
+    "configure": "Configurar"
+  },
   "issue_statuses": {
     "title": "Estados de tarea",
     "loading": "Cargando estados…",

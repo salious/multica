@@ -124,3 +124,19 @@ MULTICA_WEIXIN_SECRET_KEY=<base64 編碼的 32 位元組金鑰>
 - [Telegram Bot 接入](/telegram-bot-integration)
 - [微信 Bot 接入](/weixin-bot-integration)
 - [與 AI 代理對話](/chat)
+
+## Xiaomi OH2P
+
+在 Mac 上使用已登入的 CLI 設定啟動[語音橋接器](https://github.com/multica-ai/multica/tree/main/tools/xiaomi)。在智慧體頁面的訊息管道中新增「小米 OH2P 音箱」，選取音箱與呼叫別名，並依指引設定該裝置的私人訓練。喚醒後說「帮我找」加別名，聽到訓練回覆後在 20 秒內提問，之後可在 60 秒內追問。從管道列開啟聊天即可閱讀完整答覆。
+
+```sh
+multica xiaomi login
+multica xiaomi check
+multica xiaomi discover --profile PROFILE
+```
+
+選好音箱後，按 Ctrl+C 停止探索，再啟動監聽。
+
+```sh
+multica xiaomi listen --profile PROFILE
+```

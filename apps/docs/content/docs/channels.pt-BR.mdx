@@ -124,3 +124,19 @@ Em todos os modos, uma resposta produzida enquanto nenhuma réplica mantém uma 
 - [Integração com Telegram Bot](/telegram-bot-integration) — crie um bot com o @BotFather e cole seu token no Multica.
 - [Integração com WeChat Bot](/weixin-bot-integration) — escaneie um QR code com sua própria conta do WeChat.
 - [Chat](/chat) — o modelo de conversa e execução por trás de cada bot.
+
+## Xiaomi OH2P
+
+Execute a [ponte de voz no Mac](https://github.com/multica-ai/multica/tree/main/tools/xiaomi) com um perfil da CLI autenticado. Na página do agente, adicione a caixa Xiaomi OH2P aos canais de mensagens, escolha o dispositivo e o nome de chamada e siga as instruções de treinamento privado para essa caixa. Após ouvir a resposta configurada, faça a primeira pergunta em até 20 segundos. Você tem 60 segundos para fazer outra pergunta após a resposta. Abra o chat pelo canal para ler a resposta completa.
+
+```sh
+multica xiaomi login
+multica xiaomi check
+multica xiaomi discover --profile PROFILE
+```
+
+Após selecionar a caixa de som, encerre a descoberta com Ctrl+C e inicie a escuta.
+
+```sh
+multica xiaomi listen --profile PROFILE
+```

@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "Caixa de som Xiaomi OH2P",
+    "device": "Caixa de som",
+    "alias": "Nome de chamada",
+    "prompt": "Instruções de voz",
+    "default_prompt": "Responda brevemente em linguagem natural. Guarde os detalhes no chat.",
+    "start": "Inicie a ponte de voz no Mac para encontrar as caixas de som.",
+    "training": "No treinamento privado da caixa de som, configure “帮我找{{alias}}” para responder “{{alias}}已接通，请提问”.",
+    "waiting": "Aguardando a frase de chamada",
+    "verified": "Resposta verificada",
+    "offline": "Ponte desconectada",
+    "configure": "Configurar"
+  },
   "issue_statuses": {
     "title": "Status de tarefas",
     "loading": "Carregando status...",

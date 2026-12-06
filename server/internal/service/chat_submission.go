@@ -48,8 +48,9 @@ type ChatSubmissionResponse struct {
 }
 
 type chatSubmission struct {
-	key         db.GetChatSubmissionReceiptParams
-	fingerprint []byte
+	xiaomiRevision string
+	key            db.GetChatSubmissionReceiptParams
+	fingerprint    []byte
 }
 
 func newChatSubmission(session db.ChatSession, userID pgtype.UUID, content string, attachmentIDs []pgtype.UUID, actorType string, actorID, submissionID pgtype.UUID, steer ...bool) chatSubmission {
@@ -115,6 +116,14 @@ func (s *TaskService) SendDirectChatMessageWithSubmission(ctx context.Context, s
 		return &DirectChatSendResult{Replayed: true, Acceptance: response}, nil
 	}
 	return s.sendDirectChatMessage(ctx, session, agent, userID, content, attachmentIDs, actorType, actorID, &submission, len(steer) > 0 && steer[0])
+}
+
+var ErrXiaomiChannelChanged = errors.New("voice channel changed")
+
+func (s *TaskService) SendXiaomiChatMessage(ctx context.Context, session db.ChatSession, agent db.Agent, userID pgtype.UUID, content string, submissionID pgtype.UUID, revision string) (*DirectChatSendResult, error) {
+	submission := newChatSubmission(session, userID, content, nil, "member", userID, submissionID)
+	submission.xiaomiRevision = revision
+	return s.sendDirectChatMessage(ctx, session, agent, userID, content, nil, "member", userID, &submission, false)
 }
 
 func (submission chatSubmission) store(ctx context.Context, q *db.Queries, sent *DirectChatSendResult, attachmentsRequested bool) error {

@@ -1562,3 +1562,16 @@ SELECT EXISTS (
           AND task.status IN ('queued', 'dispatched', 'running', 'waiting_local_directory', 'deferred')
       ))
 );
+
+-- name: BindXiaomiTurn :execrows
+-- The snapshot belongs to this voice submission. Browser turns in the same Chat
+-- do not inherit playback or spoken response instructions.
+INSERT INTO channel_task_delivery (task_id,binding_id,installation_id,channel_type,
+    channel_chat_id,chat_type,route_revision,config)
+SELECT @task_id,b.id,i.id,i.channel_type,b.channel_chat_id,b.chat_type,b.route_revision,
+    jsonb_build_object('prompt',i.config->>'prompt')
+FROM channel_chat_session_binding b JOIN channel_installation i ON i.id=b.installation_id
+WHERE b.chat_session_id = @session_id AND i.workspace_id = @workspace_id AND i.agent_id = @agent_id
+    AND i.installer_user_id = @user_id AND i.channel_type='xiaomi' AND i.status='active'
+    AND i.config->>'revision' = @revision::text AND b.config->>'revision' = @revision::text
+FOR SHARE OF i;

@@ -2375,3 +2375,15 @@ func TestPromptPointsSubIssueRunsAtTheirParent(t *testing.T) {
 		}
 	}
 }
+
+func TestXiaomiSpokenInstructionsApplyOnlyToVoiceTurn(t *testing.T) {
+	task := Task{ChatVoicePrompt: "Prefer one short sentence.", ChatMessage: "Hello"}
+	if strings.Contains(buildChatPrompt(task), task.ChatVoicePrompt) {
+		t.Fatal("web turn inherited spoken instructions")
+	}
+	task.ChatChannelType = "xiaomi"
+	prompt := buildChatPrompt(task)
+	if !strings.Contains(prompt, task.ChatVoicePrompt) || !strings.Contains(prompt, "spoken_text") || strings.Contains(prompt, "Do NOT narrate planned") {
+		t.Fatal("inconsistent voice instructions")
+	}
+}

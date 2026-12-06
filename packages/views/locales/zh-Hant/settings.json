@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "小米 OH2P 音箱",
+    "device": "音箱",
+    "alias": "呼叫別名",
+    "prompt": "口語提示",
+    "default_prompt": "先用自然口語簡短回答，把詳細內容保留在聊天裡。",
+    "start": "在 Mac 啟動語音橋接器後可選擇音箱。",
+    "training": "在這台音箱的私人訓練中，將「帮我找{{alias}}」的回答設為「{{alias}}已接通，请提问」。",
+    "waiting": "等待實機口令驗證",
+    "verified": "已驗證訓練回覆",
+    "offline": "橋接器未連線",
+    "configure": "設定"
+  },
   "issue_statuses": {
     "title": "任務狀態",
     "loading": "正在載入狀態…",

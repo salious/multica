@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "Xiaomi OH2P 스피커",
+    "device": "스피커",
+    "alias": "호출 이름",
+    "prompt": "음성 응답 지침",
+    "default_prompt": "자연스러운 구어체로 짧게 답하고 자세한 내용은 채팅에 남기세요.",
+    "start": "Mac에서 음성 브리지를 시작하면 스피커를 선택할 수 있습니다.",
+    "training": "스피커 개인 학습에서 “帮我找{{alias}}”의 응답을 “{{alias}}已接通，请提问”으로 설정하세요.",
+    "waiting": "호출 확인 대기 중",
+    "verified": "학습 응답 확인됨",
+    "offline": "브리지 연결 끊김",
+    "configure": "설정"
+  },
   "issue_statuses": {
     "title": "태스크 상태",
     "loading": "상태를 불러오는 중…",

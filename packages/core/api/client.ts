@@ -29,6 +29,7 @@ import type {
   UpdateDocRequest,
   CreateDocFolderRequest,
 } from "../types/doc";
+import { XiaomiChannelsSchema, type XiaomiChannels } from "./xiaomi";
 import type { ZodType } from "zod";
 import { AgentRuntimeSchema, EMPTY_RUNTIME } from "../runtimes/schema";
 import type { IssueWakeup, IssueWakeupInput, IssueWakeupSummaryRow, PausedWakeup, SystemWakeup, WakeupRun, WorkspaceSystemWakeup } from "../types/issue-wakeup";
@@ -6675,6 +6676,22 @@ export class ApiClient {
       EMPTY_REDEEM_WECOM_BINDING_TOKEN_RESPONSE,
       { endpoint: "POST /api/wecom/binding/redeem" },
     );
+  }
+
+  async listXiaomiChannels(workspaceId: string): Promise<XiaomiChannels> {
+    const endpoint = "/api/xiaomi/channels";
+    const raw = await this.fetch<unknown>(endpoint, { headers: workspaceHeader({ workspaceId }) });
+    return parseWithFallback<XiaomiChannels>(raw, XiaomiChannelsSchema, { devices: [], channels: {} }, { endpoint });
+  }
+
+  async configureXiaomiChannel(workspaceId: string, agentId: string, config: {
+    device: string; alias: string; prompt: string;
+  } | null): Promise<void> {
+    await this.fetch(`/api/xiaomi/channels/${encodeURIComponent(agentId)}`, {
+      method: config ? "PUT" : "DELETE",
+      headers: workspaceHeader({ workspaceId }),
+      body: config ? JSON.stringify(config) : undefined,
+    });
   }
 
   async listWeixinInstallations(workspaceId: string): Promise<ListWeixinInstallationsResponse> {

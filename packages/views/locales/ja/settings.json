@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "Xiaomi OH2P スピーカー",
+    "device": "スピーカー",
+    "alias": "呼び名",
+    "prompt": "読み上げの指示",
+    "default_prompt": "会話に合った短い文で答え、詳細はチャットに残してください。",
+    "start": "Mac で音声ブリッジを起動するとスピーカーを選べます。",
+    "training": "スピーカーの個人トレーニングで「帮我找{{alias}}」への応答を「{{alias}}已接通，请提问」に設定してください。",
+    "waiting": "音声コマンドの確認待ち",
+    "verified": "応答を確認済み",
+    "offline": "ブリッジ未接続",
+    "configure": "設定"
+  },
   "issue_statuses": {
     "title": "タスクステータス",
     "loading": "ステータスを読み込み中…",

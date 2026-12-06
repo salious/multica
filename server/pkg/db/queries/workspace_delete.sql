@@ -537,6 +537,9 @@ deleted_channel_binding_tokens AS (
 deleted_wecom_install_sessions AS (
     DELETE FROM wecom_install_session WHERE workspace_id = $1
 ),
+deleted_xiaomi_discovery AS (
+    DELETE FROM xiaomi_discovery WHERE workspace_id = $1
+),
 deleted_weixin_login_sessions AS (
     DELETE FROM weixin_login_session WHERE workspace_id = $1
 ),

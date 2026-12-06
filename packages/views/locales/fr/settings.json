@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "Enceinte Xiaomi OH2P",
+    "device": "Enceinte",
+    "alias": "Nom d’appel",
+    "prompt": "Consignes vocales",
+    "default_prompt": "Réponds brièvement à l’oral et garde les détails dans le chat.",
+    "start": "Démarrez le pont vocal sur le Mac pour détecter les enceintes.",
+    "training": "Dans l’apprentissage privé de cette enceinte, associez « 帮我找{{alias}} » à la réponse « {{alias}}已接通，请提问 ».",
+    "waiting": "En attente de la commande vocale",
+    "verified": "Réponse vérifiée",
+    "offline": "Pont déconnecté",
+    "configure": "Configurer"
+  },
   "issue_statuses": {
     "title": "États des tâches",
     "loading": "Chargement des états…",

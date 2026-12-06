@@ -4028,6 +4028,14 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 		delivery, deliveryErr := h.Queries.GetChannelTaskDelivery(r.Context(), task.ID)
 		if deliveryErr == nil {
 			resp.ChatChannelType = delivery.ChannelType
+			if delivery.ChannelType == "xiaomi" {
+				var voice struct {
+					Prompt string `json:"prompt"`
+				}
+				if err := json.Unmarshal(delivery.Config, &voice); err == nil {
+					resp.ChatVoicePrompt = voice.Prompt
+				}
+			}
 			resp.ChatType = delivery.ChatType
 			resp.ChatChannelDeliversFiles = h.channelDeliversFiles(delivery.ChannelType)
 			if delivery.ChannelType == string(slack.TypeSlack) {

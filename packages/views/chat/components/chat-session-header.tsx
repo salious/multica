@@ -61,6 +61,7 @@ export function ChatSessionHeader({
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
+  const { t: tSettings } = useT("settings");
   const wsPaths = useWorkspacePaths();
   const { push } = useNavigation();
   const updateSession = useUpdateChatSession();
@@ -239,7 +240,12 @@ export function ChatSessionHeader({
               ]
             : []
         }
-        leaf={leaf}
+        leaf={session.channel_source?.channel_type === "xiaomi" ? (
+          <div className="flex min-w-0 items-center gap-2">
+            {leaf}
+            <span className="shrink-0 text-caption text-muted-foreground">{tSettings(($) => $.xiaomi.title)}</span>
+          </div>
+        ) : leaf}
         actions={
           <div className="flex items-center gap-0.5">
           <ChatWakeupHeaderButton sessionId={session.id} wakeups={wakeups} />

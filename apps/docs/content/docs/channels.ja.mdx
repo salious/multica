@@ -124,3 +124,19 @@ WeCom の返信は、1 つのプロセスが保持する WebSocket からしか�
 - [Telegram Bot 連携](/telegram-bot-integration)
 - [WeChat Bot 連携](/weixin-bot-integration)
 - [エージェントとチャットする](/chat)
+
+## Xiaomi OH2P
+
+Mac でログイン済みの CLI プロファイルを使い、[音声ブリッジ](https://github.com/multica-ai/multica/tree/main/tools/xiaomi)を起動します。エージェントのメッセージチャネルに Xiaomi OH2P を追加し、スピーカーと呼び名を選び、案内に従ってその端末の個人トレーニングを設定してください。設定した応答を聞いてから 20 秒以内に最初の質問をし、その後は 60 秒以内に追加の質問をします。チャネルからチャットを開くと回答の全文を確認できます。
+
+```sh
+multica xiaomi login
+multica xiaomi check
+multica xiaomi discover --profile PROFILE
+```
+
+スピーカーを選択したら、Ctrl+C で検出を終了し、リスナーを起動します。
+
+```sh
+multica xiaomi listen --profile PROFILE
+```

@@ -13,6 +13,7 @@ package execenv
 // agree on the wire strings below. WeCom keeps its reserved wire discriminator
 // here until its adapter lands.
 const (
+	ChannelTypeXiaomi   = "xiaomi"
 	ChannelTypeSlack    = "slack"
 	ChannelTypeFeishu   = "feishu"
 	ChannelTypeWecom    = "wecom"
@@ -31,7 +32,7 @@ const (
 // so a future non-persisting channel is never told "read it back".
 func SurfacePersistsTranscript(channelType string) bool {
 	switch channelType {
-	case "", ChannelTypeFeishu, ChannelTypeWecom, ChannelTypeDingtalk, ChannelTypeWeixin:
+	case "", ChannelTypeXiaomi, ChannelTypeFeishu, ChannelTypeWecom, ChannelTypeDingtalk, ChannelTypeWeixin:
 		return true
 	default:
 		return false
@@ -122,6 +123,8 @@ func ChannelCarriesFiles(channelType string, serverSaysDelivers bool) bool {
 // names itself in the prompt instead of silently reading as "unknown".
 func ChannelDisplayName(channelType string) string {
 	switch channelType {
+	case ChannelTypeXiaomi:
+		return "Xiaomi OH2P"
 	case ChannelTypeSlack:
 		return "Slack"
 	case ChannelTypeFeishu:

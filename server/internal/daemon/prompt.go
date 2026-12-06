@@ -795,6 +795,10 @@ func buildChatPromptWithOptions(task Task, opts promptOpts) string {
 
 	var b strings.Builder
 	b.WriteString("You are running as a chat assistant for a Multica workspace.\n")
+	if task.ChatChannelType == execenv.ChannelTypeXiaomi {
+		b.WriteString("This turn came from a Wi-Fi speaker. Reply in the speaker’s language. Return a JSON object with spoken_text (a short natural answer) and full_text (the complete answer for chat history). For a longer task, if you have an actual plan to share, publish one concise commentary sentence starting with 计划：.\n")
+		fmt.Fprintf(&b, "Spoken response preferences: %s\n", task.ChatVoicePrompt)
+	}
 	// Audience is per-session context, so keep it out of the cached runtime
 	// brief. The compact anchors here preserve the non-inferable boundaries: a
 	// group reply is not private to its sender and people not otherwise present
@@ -876,7 +880,9 @@ func buildChatPromptWithOptions(task Task, opts promptOpts) string {
 			fmt.Fprintf(&b, "This conversation and its history live in %s, NOT in Multica, and Multica has no history reader for it. Work from the context already provided to you below — no command can fetch more of this conversation. If you genuinely need earlier context that is not here, ask the user for it rather than guessing.\n", platform)
 		}
 		// Scoped to process, not results — a completion confirmation IS the deliverable.
-		fmt.Fprintf(&b, "Reply to %s with the final outcome only. Do NOT narrate planned or in-progress steps (\"我先读取…\"); completed actions are part of the outcome.\n", platform)
+		if task.ChatChannelType != execenv.ChannelTypeXiaomi {
+			fmt.Fprintf(&b, "Reply to %s with the final outcome only. Do NOT narrate planned or in-progress steps (\"我先读取…\"); completed actions are part of the outcome.\n", platform)
+		}
 		b.WriteString("\n")
 	}
 	refs := opts.chatSkillRefs

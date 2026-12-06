@@ -88,6 +88,7 @@ export function useMessagingChannels() {
     })),
   ].filter(({ installation }) => installation.status === "active");
   const isAdmin = role === "owner" || role === "admin";
+  const canManageXiaomi = (agent: Agent) => !!member && (isAdmin || agent.owner_id === userId);
   const canManage = (channel: ChannelIntegration, agent: Agent) =>
     !!member &&
     (isAdmin ||
@@ -97,5 +98,5 @@ export function useMessagingChannels() {
     queries[channel].data?.configured === true &&
     queries[channel].data?.install_supported === true;
 
-  return { wsId, queries, connections, isAdmin, canManage, available };
+  return { wsId, queries, connections, isAdmin, canManage, canManageXiaomi, available };
 }

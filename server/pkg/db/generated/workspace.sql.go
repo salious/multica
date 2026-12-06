@@ -140,6 +140,9 @@ cleared_user_bindings AS (
 cleared_binding_tokens AS (
     DELETE FROM channel_binding_token WHERE workspace_id = $1
 ),
+deleted_xiaomi_discovery AS (
+    DELETE FROM xiaomi_discovery WHERE workspace_id = $1
+),
 cleared_installations AS (
     DELETE FROM channel_installation WHERE workspace_id = $1
 ),

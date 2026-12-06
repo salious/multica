@@ -22,6 +22,7 @@ import { openExternal } from "../../platform";
 import { useNavigation } from "../../navigation";
 import { IntegrationChannelIcon } from "../../settings/components/integration-channel-icon";
 import { ChannelDisconnectDialog } from "../../settings/components/channel-disconnect-dialog";
+import { XiaomiChannelRow, useXiaomiChannels } from "../../settings/components/xiaomi-channel";
 import { ChannelConnectDialog } from "../../settings/components/channel-connect-dialog";
 import {
   DingTalkBotGroups,
@@ -88,9 +89,16 @@ function AgentChannelContact({
 
 export function AgentChannelsSection({ agent }: { agent: Agent }) {
   const { t } = useT("settings");
-  const { queries, connections, canManage, available, isAdmin } =
+  const { queries, connections, canManage, canManageXiaomi, available, isAdmin, wsId } =
     useMessagingChannels();
   const [open, setOpen] = useState(false);
+  const xiaomi = useXiaomiChannels(wsId);
+  const speaker = xiaomi.data?.channels[agent.id];
+  const [editXiaomi, setEditXiaomi] = useState(false);
+  function openChannelDialog(editSpeaker: boolean) {
+    setEditXiaomi(editSpeaker);
+    setOpen(true);
+  }
   const sectionRef = useRef<HTMLDivElement>(null);
   const { searchParams } = useNavigation();
   const view = searchParams.get("view") ?? searchParams.get("tab");
@@ -102,14 +110,13 @@ export function AgentChannelsSection({ agent }: { agent: Agent }) {
   );
   const canAdd =
     !agent.archived_at &&
-    CHANNEL_INTEGRATIONS.some(
-      (id) =>
-        canManage(id, agent) &&
-        available(id) &&
-        !installed.some((entry) => entry.channel === id),
-    );
+    ((!!xiaomi.data && !speaker && canManageXiaomi(agent)) ||
+      CHANNEL_INTEGRATIONS.some(
+        (id) => canManage(id, agent) && available(id) &&
+          !installed.some((entry) => entry.channel === id),
+      ));
   const failed = CHANNEL_INTEGRATIONS.filter((id) => queries[id].isError);
-  const visible = installed.length > 0 || canAdd || failed.length > 0 || weixinExpired;
+  const visible = !!speaker || installed.length > 0 || canAdd || failed.length > 0 || weixinExpired;
   useEffect(() => {
     if (visible && (view === "channels" || view === "integrations"))
       sectionRef.current?.scrollIntoView({ block: "start" });
@@ -124,15 +131,18 @@ export function AgentChannelsSection({ agent }: { agent: Agent }) {
     >
       <ObjectSection
         title={t(($) => $.page.tabs.channels)}
-        count={installed.length}
+        count={installed.length + Number(!!speaker)}
         action={
           canAdd ? (
-            <ObjectSectionAction icon={Plus} onClick={() => setOpen(true)}>
+            <ObjectSectionAction icon={Plus} onClick={() => openChannelDialog(false)}>
               {t(($) => $.channels.add)}
             </ObjectSectionAction>
           ) : undefined
         }
       >
+        {speaker && (
+          <XiaomiChannelRow agent={agent} workspaceId={wsId} onEdit={() => openChannelDialog(true)} />
+        )}
         {weixinExpired && (
           <p role="status" className="mb-2 text-caption text-destructive">
             {t(($) => $.weixin.authorization_expired)}
@@ -150,7 +160,7 @@ export function AgentChannelsSection({ agent }: { agent: Agent }) {
             ))}
           </div>
         ) : canAdd ? (
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => openChannelDialog(false)}>
             <Plus />
             {t(($) => $.channels.add)}
           </Button>
@@ -178,6 +188,7 @@ export function AgentChannelsSection({ agent }: { agent: Agent }) {
       <ChannelConnectDialog
         agents={[agent]}
         initialAgent={agent}
+        editXiaomi={editXiaomi}
         open={open}
         onOpenChange={setOpen}
       />

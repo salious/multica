@@ -124,3 +124,19 @@ Quel que soit le mode, une réponse produite alors qu'aucune réplique ne détie
 - [Intégration du bot Telegram](/telegram-bot-integration) — créer un bot avec @BotFather et coller son jeton dans Multica.
 - [Intégration du bot WeChat](/weixin-bot-integration)
 - [Discussion](/chat) — le modèle de conversation et d'exécution derrière chaque bot.
+
+## Xiaomi OH2P
+
+Lancez le [pont vocal sur le Mac](https://github.com/multica-ai/multica/tree/main/tools/xiaomi) avec un profil CLI connecté. Dans les canaux de messagerie de l’agent, ajoutez l’enceinte Xiaomi OH2P, choisissez un appareil et un nom d’appel, puis configurez l’apprentissage privé de cette enceinte. Après la réponse apprise, posez votre première question dans les 20 secondes. Vous disposez ensuite de 60 secondes pour poursuivre. Ouvrez le chat depuis le canal pour lire la réponse complète.
+
+```sh
+multica xiaomi login
+multica xiaomi check
+multica xiaomi discover --profile PROFILE
+```
+
+Après avoir choisi l’enceinte, arrêtez la découverte avec Ctrl+C, puis lancez l’écoute.
+
+```sh
+multica xiaomi listen --profile PROFILE
+```

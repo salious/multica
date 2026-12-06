@@ -25,6 +25,7 @@ import {
   type ChannelIntegration,
 } from "./settings-navigation";
 import { useMessagingChannels } from "./use-messaging-channels";
+import { XiaomiChannelForm, useXiaomiChannels } from "./xiaomi-channel";
 import { LarkChannelAuthorization } from "./lark-channel-authorization";
 import { WecomChannelAuthorization } from "./wecom-channel-authorization";
 import { WeixinChannelAuthorization } from "./weixin-channel-authorization";
@@ -33,12 +34,14 @@ export function ChannelConnectDialog({
   agents,
   initialAgent,
   initialChannel,
+  editXiaomi = false,
   open,
   onOpenChange,
 }: {
   agents: Agent[];
   initialAgent?: Agent;
   initialChannel?: ChannelIntegration;
+  editXiaomi?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -60,6 +63,7 @@ export function ChannelConnectDialog({
             agents={agents}
             initialAgent={initialAgent}
             initialChannel={initialChannel}
+            editXiaomi={editXiaomi}
             onClose={() => onOpenChange(false)}
             onBusyChange={setBusy}
           />
@@ -73,17 +77,19 @@ function ChannelConnectSteps({
   agents,
   initialAgent,
   initialChannel,
+  editXiaomi,
   onClose,
   onBusyChange,
 }: {
   agents: Agent[];
   initialAgent?: Agent;
   initialChannel?: ChannelIntegration;
+  editXiaomi: boolean;
   onClose: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
   const { t, i18n } = useT("settings");
-  const { wsId, queries, connections, isAdmin, canManage, available } =
+  const { wsId, queries, connections, isAdmin, canManage, canManageXiaomi, available } =
     useMessagingChannels();
   const [agentId, setAgentId] = useState(initialAgent?.id ?? "");
   const [channel, setChannel] = useState<ChannelIntegration | undefined>(
@@ -95,6 +101,8 @@ function ChannelConnectSteps({
   );
   const agent =
     initialAgent ?? agents.find((candidate) => candidate.id === agentId);
+  const xiaomi = useXiaomiChannels(wsId);
+  const [showXiaomi, setShowXiaomi] = useState(editXiaomi);
   const connected = (id: ChannelIntegration) =>
     connections.some(
       (entry) =>
@@ -114,6 +122,10 @@ function ChannelConnectSteps({
     channel === "wecom" &&
     queries.wecom.data?.scan_install_supported === true &&
     wecomMethod === "scan";
+
+  if (showXiaomi && agent) return (
+    <XiaomiChannelForm agent={agent} workspaceId={wsId} onClose={onClose} onBusyChange={onBusyChange} />
+  );
 
   return (
     <>
@@ -168,6 +180,11 @@ function ChannelConnectSteps({
               aria-label={t(($) => $.channels.platform_label)}
             >
               <Label>{t(($) => $.channels.platform_label)}</Label>
+              {agent && !agent.archived_at && xiaomi.data && !xiaomi.data.channels[agent.id] && canManageXiaomi(agent) && (
+                <Button variant="outline" className="w-full justify-start" onClick={() => setShowXiaomi(true)}>
+                  {t(($) => $.xiaomi.title)}
+                </Button>
+              )}
               {CHANNEL_INTEGRATIONS.filter(
                 (id) => queries[id].data?.configured || isAdmin,
               )

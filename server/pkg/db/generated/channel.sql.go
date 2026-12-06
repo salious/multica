@@ -230,6 +230,44 @@ func (q *Queries) BackfillChannelInstallationRegionToFeishuLark(ctx context.Cont
 	return result.RowsAffected(), nil
 }
 
+const bindXiaomiTurn = `-- name: BindXiaomiTurn :execrows
+INSERT INTO channel_task_delivery (task_id,binding_id,installation_id,channel_type,
+    channel_chat_id,chat_type,route_revision,config)
+SELECT $1,b.id,i.id,i.channel_type,b.channel_chat_id,b.chat_type,b.route_revision,
+    jsonb_build_object('prompt',i.config->>'prompt')
+FROM channel_chat_session_binding b JOIN channel_installation i ON i.id=b.installation_id
+WHERE b.chat_session_id = $2 AND i.workspace_id = $3 AND i.agent_id = $4
+    AND i.installer_user_id = $5 AND i.channel_type='xiaomi' AND i.status='active'
+    AND i.config->>'revision' = $6::text AND b.config->>'revision' = $6::text
+FOR SHARE OF i
+`
+
+type BindXiaomiTurnParams struct {
+	TaskID      pgtype.UUID `json:"task_id"`
+	SessionID   pgtype.UUID `json:"session_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	AgentID     pgtype.UUID `json:"agent_id"`
+	UserID      pgtype.UUID `json:"user_id"`
+	Revision    string      `json:"revision"`
+}
+
+// The snapshot belongs to this voice submission. Browser turns in the same Chat
+// do not inherit playback or spoken response instructions.
+func (q *Queries) BindXiaomiTurn(ctx context.Context, arg BindXiaomiTurnParams) (int64, error) {
+	result, err := q.db.Exec(ctx, bindXiaomiTurn,
+		arg.TaskID,
+		arg.SessionID,
+		arg.WorkspaceID,
+		arg.AgentID,
+		arg.UserID,
+		arg.Revision,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const channelMediaObjectIsReferenced = `-- name: ChannelMediaObjectIsReferenced :one
 SELECT EXISTS (
     SELECT 1 FROM attachment

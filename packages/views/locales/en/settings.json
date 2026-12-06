@@ -1,4 +1,17 @@
 {
+  "xiaomi": {
+    "title": "Xiaomi OH2P speaker",
+    "device": "Speaker",
+    "alias": "Call name",
+    "prompt": "Spoken response instructions",
+    "default_prompt": "Answer briefly in natural spoken language. Keep details in the chat.",
+    "start": "Start the Mac voice bridge to discover your speakers.",
+    "training": "Use private training on this speaker. Say “帮我找{{alias}}” and set the reply to “{{alias}}已接通，请提问”.",
+    "waiting": "Waiting for the trained phrase",
+    "verified": "Trained reply verified",
+    "offline": "Bridge unavailable",
+    "configure": "Configure"
+  },
   "issue_statuses": {
     "title": "Issue statuses",
     "loading": "Loading statuses...",

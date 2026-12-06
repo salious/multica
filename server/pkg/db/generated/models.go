@@ -2467,3 +2467,10 @@ type WorkspaceShareLink struct {
 	IsActive    bool               `json:"is_active"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
+
+type XiaomiDiscovery struct {
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Devices     []byte             `json:"devices"`
+	ReportedAt  pgtype.Timestamptz `json:"reported_at"`
+}
