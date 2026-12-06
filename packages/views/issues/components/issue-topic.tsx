@@ -8,6 +8,7 @@ import { ThreadMinimap } from "./thread-minimap";
 import { useT } from "../../i18n";
 import { AgentRunComment, CommentRow, type CommentCardProps } from "./comment-card";
 import type { ReplyInputHandle } from "./reply-input";
+import type { ExecutionContext } from "./composer-execution-controls";
 import { CommentInput } from "./comment-input";
 import { InlineCommentRun } from "./inline-comment-run";
 import type { CommentRun } from "./comment-runs";
@@ -20,7 +21,8 @@ const topicColumn = `${READING_COLUMN} px-6 md:px-[var(--space-xl,2rem)]`;
 type MessageActions = Pick<CommentCardProps, "canModerate" | "onEdit" | "onDelete" | "onToggleReaction"
   | "onCreateSubIssue" | "onCopyLink" | "onPinToggle" | "pinLimitReached" | "onResolveToggle">;
 
-export function IssueTopic({ issueId, source, repliesByParent, highlightId, runs, userId, canAttach, actions, onReply }: {
+export function IssueTopic({ executionContext, issueId, source, repliesByParent, highlightId, runs, userId, canAttach, actions, onReply }: {
+  executionContext?: ExecutionContext;
   issueId: string;
   source: TimelineEntry;
   highlightId?: string | null;
@@ -111,7 +113,7 @@ export function IssueTopic({ issueId, source, repliesByParent, highlightId, runs
           className="absolute inset-y-0 right-0.5 md:right-3" />}
       </div>
       <div className={`${topicColumn} shrink-0 pb-4 pt-2 max-md:pb-chat-launcher`}>
-        <CommentInput issueId={issueId} topicId={source.id} handleRef={composer}
+        <CommentInput executionContext={executionContext} issueId={issueId} topicId={source.id} handleRef={composer}
           onSubmit={(...args) => onReply(source.id, ...args)}
           onAccepted={() => {
             follow.current = true;

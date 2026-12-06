@@ -733,6 +733,13 @@
     "wakeup_child_done_stage_single": "La sous-tâche de l'étape {{stage}} est terminée"
   },
   "comment": {
+    "execution_model": "Modèle",
+    "execution_thinking": "Niveau de réflexion",
+    "execution_default": "Par défaut",
+    "execution_for": "Prochaine exécution · {{name}}",
+    "execution_unavailable": "Sélection du modèle indisponible.",
+    "context_usage": "Contexte utilisé · {{percent}} %",
+    "context_unknown": "Utilisation du contexte non communiquée",
     "add_reaction": "Ajouter une réaction",
     "collapse_thread": "Replier le fil",
     "expand_thread": "Développer le fil",

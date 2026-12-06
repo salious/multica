@@ -281,11 +281,13 @@ const (
 	MessageToolResult MessageType = "tool-result"
 	MessageStatus     MessageType = "status"
 	MessageError      MessageType = "error"
+	MessageContextUsage MessageType = "context_usage"
 	MessageLog        MessageType = "log"
 )
 
 // Message is a unified event emitted by an agent during execution.
 type Message struct {
+	ContextWindowPercent *int
 	Type      MessageType
 	Content   string         // text content (Text, Error, Log)
 	Tool      string         // tool name (ToolUse, ToolResult)
@@ -326,6 +328,7 @@ const CostUSDTicksPerUSD = 10_000_000_000
 
 // Result is the final outcome after an agent session completes.
 type Result struct {
+	ContextWindowPercent *int
 	Status     string // "completed", "failed", "aborted", "timeout", "cancelled"
 	Output     string // final user-facing output selected by the backend
 	Error      string // error message if failed

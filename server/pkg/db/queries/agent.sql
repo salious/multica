@@ -3070,3 +3070,9 @@ SELECT (
         WHERE w.issue_id = @issue_id::uuid AND w.source_task_id = @task_id::uuid AND w.enabled
     )
 )::boolean AS passed_on;
+
+-- name: SetTaskContextPercent :exec
+UPDATE agent_task_queue
+SET result = COALESCE(NULLIF(result, 'null'::jsonb), '{}'::jsonb)
+             || jsonb_build_object('context_window_percent', sqlc.arg(percent)::int)
+WHERE id = sqlc.arg(id) AND status = 'running';

@@ -712,6 +712,13 @@
     "wakeup_child_done_stage_single": "{{stage}}단계 하위 이슈가 완료되었습니다"
   },
   "comment": {
+    "execution_model": "모델",
+    "execution_thinking": "추론 수준",
+    "execution_default": "에이전트 기본값",
+    "execution_for": "다음 실행 · {{name}}",
+    "execution_unavailable": "모델을 선택할 수 없습니다.",
+    "context_usage": "컨텍스트 사용률 · {{percent}}%",
+    "context_unknown": "보고된 컨텍스트 사용률이 없습니다",
     "add_reaction": "반응 추가",
     "collapse_thread": "스레드 접기",
     "expand_thread": "스레드 펼치기",

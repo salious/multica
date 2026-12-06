@@ -7097,3 +7097,25 @@ func TestCodexResumeOverflowError(t *testing.T) {
 		})
 	}
 }
+
+func TestCodexContextWindowUsesLastSnapshot(t *testing.T) {
+	var seen []int
+	c := &codexClient{onMessage: func(msg Message) {
+		if msg.Type == MessageContextUsage {
+			seen = append(seen, *msg.ContextWindowPercent)
+		}
+	}}
+	c.setActiveTurnID("active")
+	report := func(turn string, last float64) {
+		p := codexThreadTokenUsageParams("thread", turn, map[string]any{"totalTokens": 900000.0}, map[string]any{"totalTokens": last})
+		p["tokenUsage"].(map[string]any)["modelContextWindow"] = 100000.0
+		c.updateThreadTokenUsage(p)
+	}
+	report("old", 100000)
+	report("active", 42000)
+	report("active", 42000)
+	report("active", 12000)
+	if len(seen) != 2 || seen[0] != 42 || seen[1] != 12 {
+		t.Fatalf("context percentages: %v", seen)
+	}
+}

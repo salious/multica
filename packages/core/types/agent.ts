@@ -320,6 +320,13 @@ export interface TaskCancellationActor {
   name?: string;
 }
 
+export interface CommentExecutionOptions {
+  agent_id: string;
+  runtime_id: string;
+  model: string;
+  thinking_level: string;
+}
+
 export interface AgentTask {
   /** Owning issue labels supplied by subtree execution-history reads. */
   issue_identifier?: string;

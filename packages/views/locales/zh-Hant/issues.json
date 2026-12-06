@@ -712,6 +712,13 @@
     "wakeup_child_done_stage_single": "第 {{stage}} 階段的子任務已結束"
   },
   "comment": {
+    "execution_model": "模型",
+    "execution_thinking": "思考等級",
+    "execution_default": "智慧體預設",
+    "execution_for": "下次執行 · {{name}}",
+    "execution_unavailable": "目前的執行環境或帳號無法選取模型。",
+    "context_usage": "上下文視窗已使用 {{percent}}%",
+    "context_unknown": "執行環境尚未回報上下文用量",
     "add_reaction": "新增表情回應",
     "collapse_thread": "收起討論",
     "expand_thread": "展開討論",

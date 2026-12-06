@@ -806,6 +806,7 @@ type Comment struct {
 	PinnedAt           pgtype.Timestamptz `json:"pinned_at"`
 	PinnedByType       pgtype.Text        `json:"pinned_by_type"`
 	PinnedByID         pgtype.UUID        `json:"pinned_by_id"`
+	ExecutionOptions   []byte             `json:"execution_options"`
 }
 
 type CommentIdempotencyReceipt struct {

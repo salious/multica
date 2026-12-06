@@ -1541,7 +1541,8 @@ export function IssueDetail({ issueId, groupChat = false, topicId, onDelete, inb
     editComment, deleteComment, toggleResolveComment, togglePinComment, toggleReaction: handleToggleReaction,
   } = useIssueTimeline(id, user?.id, topicId ?? activeDeliverableJump?.commentId);
 
-  const { data: commentTasks, isLoading: commentTasksLoading } = useQuery({ ...issueTasksOptions(id), enabled: !guest });
+  const { data: commentTasks, isLoading: commentTasksLoading } = useQuery({ ...issueTasksOptions(id), enabled: !guest,
+    refetchInterval: query => query.state.data?.some(task => task.status === "running") ? 8000 : false, });
   const handoffRound = useMemo(() => latestSquadHandoffRound(timeline), [timeline]);
   // Only a landing on data already in hand is worth holding the chrome for;
   // while the timeline is still on its way, the chrome renders in the wait.
@@ -3464,6 +3465,10 @@ export function IssueDetail({ issueId, groupChat = false, topicId, onDelete, inb
   const showHeaderIssueActions = !guest && !isPeek && !isMobile && !sidebarOpen;
 
   let headerIssueHref = issuePath;
+  const executionContext = {
+    agents, tasks: commentTasks ?? [], workspaceId: wsId, userId: user?.id ?? null,
+    admin: canModerateComments, assigneeId: issue.assignee_type === "agent" ? issue.assignee_id : null,
+  };
   let topicContent: ReactNode;
   if (topicId) {
     if (timelineLoading) return <IssueDetailSkeleton />;
@@ -3472,7 +3477,7 @@ export function IssueDetail({ issueId, groupChat = false, topicId, onDelete, inb
     headerIssueHref = `${issuePath}#comment-${encodeURIComponent(sourceId)}`;
     topicContent = topic && user ? (
       <ImageThumbnailsProvider enabled>
-        <IssueTopic key={topic.id} issueId={id}
+        <IssueTopic executionContext={executionContext} key={topic.id} issueId={id}
           source={topic} repliesByParent={topics.topicChildren} highlightId={highlightCommentId}
           runs={allRuns.get(replyToRoot.get(sourceId) ?? sourceId) ?? EMPTY_COMMENT_RUNS}
           actions={{ canModerate: canModerateComments, onEdit: editComment, onDelete: deleteComment,
@@ -4326,6 +4331,7 @@ export function IssueDetail({ issueId, groupChat = false, topicId, onDelete, inb
             )}
             {!landingChromeHeld && (
               <CommentInput
+                executionContext={executionContext}
                 key={id}
                 issueId={id}
                 onSubmit={submitComment}

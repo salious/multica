@@ -43,14 +43,18 @@ import { registerComposerFocus } from "./composer-focus";
 
 import type { ReplyInputHandle } from "./reply-input";
 
+import { ComposerExecutionControls, type ExecutionContext } from "./composer-execution-controls";
+import type { CommentExecutionOptions } from "@multica/core/types";
+
 interface CommentInputProps {
+  executionContext?: ExecutionContext;
   topicId?: string;
   handleRef?: Ref<ReplyInputHandle>;
   issueId: string;
   /** Resolves true on success, false on failure. The composer keeps the text
    *  (editor locked + button spinning) until this settles, then clears only on
    *  success — a failed send must not silently discard the user's draft. */
-  onSubmit: (content: string, attachmentIds?: string[], suppressAgentIds?: string[], steerTaskIds?: string[]) => Promise<string | boolean>;
+  onSubmit: (content: string, attachmentIds?: string[], suppressAgentIds?: string[], steerTaskIds?: string[], execution?: CommentExecutionOptions) => Promise<string | boolean>;
   /** Called after the server accepts the comment and the composer is cleared. */
   onAccepted?: (commentId: string) => void;
   onEditAnnotation?: (id: string) => boolean;
@@ -65,7 +69,7 @@ function steerTopLevelByDefault(task: AgentTask): boolean {
 
 const neverSteerByDefault = () => false;
 
-function CommentInput({ issueId, topicId, handleRef, onSubmit, onAccepted, onEditAnnotation, annotationComposer }: CommentInputProps) {
+function CommentInput({ executionContext, issueId, topicId, handleRef, onSubmit, onAccepted, onEditAnnotation, annotationComposer }: CommentInputProps) {
   const { t } = useT("issues");
   const { t: tEditor } = useT("editor");
   const sendShortcut = useIssueSendShortcut();
@@ -106,10 +110,15 @@ function CommentInput({ issueId, topicId, handleRef, onSubmit, onAccepted, onEdi
     () => pendingAttachments.some((a) => contentReferencesAttachment(content, a)) || gate.uploading,
     [pendingAttachments, content, gate.uploading],
   );
+  const [selection, setSelection] = useState<CommentExecutionOptions>();
+  const recipientId = triggerPreview.agents[0]?.id ?? executionContext?.assigneeId;
+  const target = executionContext?.agents.find(agent => agent.id === recipientId);
+  const execution = selection && selection.agent_id === target?.id && selection.runtime_id === target.runtime_id
+    ? selection : undefined;
   const { recipients, attachmentsBlockSteer, routing, setAction, reset: resetRecipients } = useRecipientActions({
     issueId,
     agents: triggerPreview.agents,
-    allowSteer: true,
+    allowSteer: !execution,
     hasAttachments,
     steerByDefault: topicId ? neverSteerByDefault : steerTopLevelByDefault,
     resetKey: draftKey,
@@ -228,6 +237,7 @@ function CommentInput({ issueId, topicId, handleRef, onSubmit, onAccepted, onEdi
         activeIds.length > 0 ? activeIds : undefined,
         suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
         steerTaskIds.length > 0 ? steerTaskIds : undefined,
+        execution,
       ).then((commentId) => {
         acceptedCommentIdRef.current = typeof commentId === "string" ? commentId : null;
         return !!commentId;
@@ -389,6 +399,10 @@ function CommentInput({ issueId, topicId, handleRef, onSubmit, onAccepted, onEdi
           onActionChange={setAction}
         />}
         attach={guest ? null : <FileUploadButton multiple onSelect={(file) => lazy.uploadOrQueue([file])} />}
+        controls={!guest && executionContext && target && (
+          <ComposerExecutionControls key={target.id} context={executionContext} target={target}
+            selection={execution} onSelect={setSelection} />
+        )}
         mic={guest ? null : <VoiceMicButton voice={voice} />}
         send={routing.restartTaskIds.length > 0 ? (
           <Button

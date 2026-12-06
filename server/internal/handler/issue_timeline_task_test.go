@@ -28,3 +28,28 @@ func TestIssueTimelineTaskResponse(t *testing.T) {
 		t.Fatal("provider-only output must not enter the timeline index")
 	}
 }
+
+func TestIssueTimelineContextWindow(t *testing.T) {
+	for _, p := range []float64{0, 42, 100} {
+		got := issueTimelineTaskResponse(AgentTaskResponse{Result: map[string]any{"context_window_percent": p, "output": "private"}})
+		result := got.Result.(map[string]any)
+		if len(result) != 1 || result["context_window_percent"] != p {
+			t.Fatalf("unexpected projection: %v", result)
+		}
+	}
+}
+
+func TestCommentExecutionCatalog(t *testing.T) {
+	models := []ModelEntry{{ID: "one", Thinking: &ModelThinking{SupportedLevels: []ThinkingLevel{{Value: "high"}}}}, {ID: "two"}}
+	for _, test := range []struct {
+		model, level string
+		ok           bool
+	}{
+		{"one", "high", true}, {"one", "", true}, {"two", "high", false}, {"missing", "", false}, {"one", "other", false},
+	} {
+		opts := CommentExecutionOptions{Model: test.model, ThinkingLevel: test.level}
+		if opts.supportedBy(models, "codex") != test.ok {
+			t.Errorf("unexpected catalog decision for %+v", opts)
+		}
+	}
+}

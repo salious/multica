@@ -1495,7 +1495,51 @@ func keepRootConnected(byID map[string]db.Comment) []db.Comment {
 	return out
 }
 
+// CommentExecutionOptions applies to one recipient of this comment only.
+type CommentExecutionOptions struct {
+	AgentID       string `json:"agent_id"`
+	RuntimeID     string `json:"runtime_id"`
+	Model         string `json:"model"`
+	ThinkingLevel string `json:"thinking_level"`
+}
+
+func (opts CommentExecutionOptions) supportedBy(models []ModelEntry, provider string) bool {
+	for _, model := range models {
+		if model.ID != opts.Model || model.ID == "" {
+			continue
+		}
+		if opts.ThinkingLevel == "" {
+			return provider != "zcode" || model.Thinking == nil
+		}
+		if model.Thinking != nil {
+			for _, level := range model.Thinking.SupportedLevels {
+				if level.Value == opts.ThinkingLevel {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func applyCommentExecution(target *TaskAgentData, comment db.Comment, agentID, runtimeID string) bool {
+	if comment.AuthorType != "member" || len(comment.ExecutionOptions) == 0 {
+		return false
+	}
+	var selection CommentExecutionOptions
+	if json.Unmarshal(comment.ExecutionOptions, &selection) != nil || selection.AgentID != agentID || selection.RuntimeID != runtimeID || selection.Model == "" {
+		return false
+	}
+	if target.Model != selection.Model {
+		target.ServiceTier = ""
+	}
+	target.Model = selection.Model
+	target.ThinkingLevel = selection.ThinkingLevel
+	return true
+}
+
 type CreateCommentRequest struct {
+	ExecutionOptions *CommentExecutionOptions `json:"execution_options,omitempty"`
 	Content          string   `json:"content"`
 	Type             string   `json:"type"`
 	ParentID         *string  `json:"parent_id"`
@@ -1918,7 +1962,37 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var executionJSON []byte
+	if opts := req.ExecutionOptions; opts != nil {
+		if authorType != "member" {
+			writeError(w, http.StatusForbidden, "only a member can select run settings")
+			return
+		}
+		target, ok := h.loadAgentForUser(w, r, opts.AgentID)
+		if !ok {
+			return
+		}
+		if target.WorkspaceID != issue.WorkspaceID || uuidToString(target.RuntimeID) != opts.RuntimeID {
+			writeError(w, http.StatusBadRequest, "the recipient or runtime has changed")
+			return
+		}
+		if !h.canManageAgent(w, r, target) {
+			return
+		}
+		rt, _, ok := h.requireRuntimeReadAccess(w, r, obsmetrics.RuntimeLookupSourceComment, opts.RuntimeID)
+		if !ok {
+			return
+		}
+		catalog, _ := h.currentModelCatalog(r.Context(), opts.RuntimeID, rt.Provider)
+		if catalog == nil || !catalog.Supported || !opts.supportedBy(catalog.Models, rt.Provider) || rt.Provider == "qoder_cloud" || rt.Provider == "openclaw" {
+			writeError(w, http.StatusBadRequest, "model or thinking level is no longer available on this runtime")
+			return
+		}
+		executionJSON, _ = json.Marshal(opts)
+		steer = commentSteerRequest{}
+	}
 	createParams := db.CreateCommentParams{
+		ExecutionOptions: executionJSON,
 		ID:           dbid.NewV7(),
 		IssueID:      issue.ID,
 		WorkspaceID:  issue.WorkspaceID,

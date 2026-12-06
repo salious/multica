@@ -3701,6 +3701,14 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 		// daemon claim must instead advertise only the structured ids actually
 		// present in this payload, especially when the delivery budget truncates.
 		resp.CoalescedCommentIDs = nil
+		// Delivery is chronological. If several pending comments are claimed
+		// together, use the newest explicit selection for this recipient.
+		for i := len(deliveredComments) - 1; i >= 0; i-- {
+			comment := deliveredComments[i].source
+			if comment.IssueID == task.IssueID && applyCommentExecution(resp.Agent, comment, uuidToString(task.AgentID), runtimeID) {
+				break
+			}
+		}
 		for _, comment := range deliveredComments {
 			if comment.ID == triggerCommentID {
 				// Populate the actual payload from the same successful read that
@@ -5267,6 +5275,7 @@ func (h *Handler) ReportTaskProgress(w http.ResponseWriter, r *http.Request) {
 
 // CompleteTask marks a running task as completed.
 type TaskCompleteRequest struct {
+	ContextWindowPercent *int   `json:"context_window_percent,omitempty"`
 	PRURL     string `json:"pr_url"`
 	Output    string `json:"output"`
 	SessionID string `json:"session_id"` // Claude session ID for future resumption
@@ -6168,6 +6177,7 @@ type TaskMessageRequest struct {
 }
 
 type TaskMessageBatchRequest struct {
+	ContextWindowPercent *int                 `json:"context_window_percent,omitempty"`
 	Messages []TaskMessageRequest `json:"messages"`
 }
 
@@ -6180,7 +6190,7 @@ func (h *Handler) ReportTaskMessages(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	if len(req.Messages) == 0 {
+	if len(req.Messages) == 0 && req.ContextWindowPercent == nil {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	}
@@ -6199,6 +6209,18 @@ func (h *Handler) ReportTaskMessages(w http.ResponseWriter, r *http.Request) {
 	// retried batch) must not put it back; the daemon does not retry here, so
 	// acknowledge and drop.
 	if task.TranscriptPurgedAt.Valid {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		return
+	}
+
+	// Only a running claim may update its live snapshot. Late flushes must
+	// never overwrite a terminal result.
+	if p := req.ContextWindowPercent; p != nil && *p >= 0 && *p <= 100 {
+		if err := h.Queries.SetTaskContextPercent(r.Context(), db.SetTaskContextPercentParams{ID: task.ID, Percent: int32(*p)}); err != nil {
+			slog.Warn("record context window usage", "task_id", taskID, "error", err)
+		}
+	}
+	if len(req.Messages) == 0 {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	}
@@ -6936,8 +6958,15 @@ func issueTimelineTaskResponse(task AgentTaskResponse) AgentTaskResponse {
 	task.HandoffNote = ""
 	result, _ := task.Result.(map[string]any)
 	task.Result = nil
+	visible := map[string]any{}
 	if comment, ok := result["comment"].(string); ok {
-		task.Result = map[string]any{"comment": comment}
+		visible["comment"] = comment
+	}
+	if p, ok := result["context_window_percent"].(float64); ok && p >= 0 && p <= 100 {
+		visible["context_window_percent"] = p
+	}
+	if len(visible) > 0 {
+		task.Result = visible
 	}
 	return task
 }

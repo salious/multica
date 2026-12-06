@@ -716,6 +716,13 @@
     "wakeup_child_done_stage_single": "La subincidencia de la etapa {{stage}} finalizó"
   },
   "comment": {
+    "execution_model": "Modelo",
+    "execution_thinking": "Nivel de razonamiento",
+    "execution_default": "Predeterminado",
+    "execution_for": "Próxima ejecución · {{name}}",
+    "execution_unavailable": "Selección de modelo no disponible.",
+    "context_usage": "Contexto utilizado · {{percent}} %",
+    "context_unknown": "Uso del contexto sin datos",
     "add_reaction": "Añadir reacción",
     "collapse_thread": "Plegar conversación",
     "expand_thread": "Desplegar conversación",

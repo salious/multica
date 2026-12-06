@@ -774,6 +774,13 @@
     "wakeup_child_done_stage_single": "Подзадача этапа {{stage}} завершена"
   },
   "comment": {
+    "execution_model": "Модель",
+    "execution_thinking": "Уровень рассуждения",
+    "execution_default": "Настройки агента",
+    "execution_for": "Следующий запуск · {{name}}",
+    "execution_unavailable": "Выбор модели недоступен.",
+    "context_usage": "Использовано контекста · {{percent}}%",
+    "context_unknown": "Нет данных о заполнении контекста",
     "add_reaction": "Добавить реакцию",
     "collapse_thread": "Свернуть тред",
     "expand_thread": "Развернуть тред",

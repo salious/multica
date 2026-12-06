@@ -172,3 +172,61 @@ func TestClaimDoesNotLeakForeignWorkspaceTriggerCommentOrSummary(t *testing.T) {
 		t.Fatalf("claim response leaked foreign-workspace comment text:\n%s", raw)
 	}
 }
+
+// The composer selection must survive the database write and claim without
+// mutating the agent or applying it to another recipient.
+func TestCommentExecutionReachesOnlySelectedAgent(t *testing.T) {
+	ctx := context.Background()
+	runtimeID := createClaimReclaimRuntime(t, ctx, "composer runtime")
+	agentID, issueID := createClaimReclaimAgentAndIssue(t, ctx, runtimeID, "composer agent")
+	dbfx.Exec(t, "UPDATE agent SET owner_id=$2 WHERE id=$1", agentID, testUserID)
+	dbfx.Exec(t, "UPDATE agent_runtime SET owner_id=$2 WHERE id=$1", runtimeID, testUserID)
+	if err := testHandler.ModelCatalogCache.Put(ctx, runtimeID, []ModelEntry{{ID: "test-model", Thinking: &ModelThinking{SupportedLevels: []ThinkingLevel{{Value: "high"}}}}}, nil, true); err != nil {
+		t.Fatal(err)
+	}
+	opts := CommentExecutionOptions{AgentID: agentID, RuntimeID: runtimeID, Model: "test-model", ThinkingLevel: "high"}
+	post := func(opts CommentExecutionOptions) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		req := withURLParam(newRequest("POST", "/api/issues/"+issueID+"/comments", CreateCommentRequest{Content: "run this", ExecutionOptions: &opts}), "id", issueID)
+		testHandler.CreateComment(w, req)
+		return w
+	}
+	bad := opts
+	bad.ThinkingLevel = "unsupported"
+	if w := post(bad); w.Code != http.StatusBadRequest {
+		t.Fatalf("invalid selection: %d %s", w.Code, w.Body.String())
+	}
+	w := post(opts)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("post: %d %s", w.Code, w.Body.String())
+	}
+	var comment CommentResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &comment); err != nil {
+		t.Fatal(err)
+	}
+	enqueueIssueTaskWithTrigger(t, ctx, agentID, issueID, comment.ID)
+	_, _, _, raw := claimTriggerFieldsForTest(t, runtimeID)
+	var claimed struct {
+		Task AgentTaskResponse `json:"task"`
+	}
+	if err := json.Unmarshal([]byte(raw), &claimed); err != nil {
+		t.Fatal(err)
+	}
+	a := claimed.Task.Agent
+	if a == nil || a.Model != opts.Model || a.ThinkingLevel != opts.ThinkingLevel {
+		t.Fatalf("wrong claim settings: %+v", a)
+	}
+	stored, err := testHandler.Queries.GetAgent(ctx, parseUUID(agentID))
+	if err != nil || stored.Model.String == opts.Model {
+		t.Fatalf("agent defaults changed: %v", err)
+	}
+	otherID, _ := createClaimReclaimAgentAndIssue(t, ctx, runtimeID, "other composer recipient")
+	enqueueIssueTaskWithTrigger(t, ctx, otherID, issueID, comment.ID)
+	_, _, _, raw = claimTriggerFieldsForTest(t, runtimeID)
+	var other struct {
+		Task AgentTaskResponse `json:"task"`
+	}
+	if err = json.Unmarshal([]byte(raw), &other); err != nil || other.Task.Agent == nil || other.Task.Agent.Model == opts.Model {
+		t.Fatal("selection leaked to another recipient", err)
+	}
+}

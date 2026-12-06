@@ -76,6 +76,7 @@ import type {
   AgentEnvResponse,
   UpdateAgentEnvRequest,
   AgentTask,
+  CommentExecutionOptions,
   AgentActivityBucket,
   AgentRunCount,
   WorkspaceWorkingAgent,
@@ -2223,6 +2224,7 @@ export class ApiClient {
     attachmentIds?: string[],
     suppressAgentIds?: string[],
     steerTaskIds?: string[],
+    execution?: CommentExecutionOptions,
   ): Promise<Comment> {
     return this.fetch(`/api/issues/${issueId}/comments`, {
       method: "POST",
@@ -2232,6 +2234,7 @@ export class ApiClient {
         ...(parentId ? { parent_id: parentId } : {}),
         ...(attachmentIds?.length ? { attachment_ids: attachmentIds } : {}),
         ...(suppressAgentIds?.length ? { suppress_agent_ids: suppressAgentIds } : {}),
+        ...(execution ? { execution_options: execution } : {}),
         ...(steerTaskIds?.length ? { steer_task_ids: steerTaskIds } : {}),
       }),
     });

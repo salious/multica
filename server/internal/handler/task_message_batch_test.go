@@ -540,3 +540,31 @@ func TestReportTaskMessagesRejectsOversizedIdempotencyKeyAtomically(t *testing.T
 		t.Fatalf("persisted %d rows before validation failed", n)
 	}
 }
+
+func TestReportTaskMessagesContextSnapshot(t *testing.T) {
+	taskID := seedBatchTask(t, "context snapshot")
+	report := func(percent int) {
+		r := testutil.JSONRequest(http.MethodPost, "/api/daemon/tasks/"+taskID+"/messages", map[string]any{"context_window_percent": percent})
+		r = testutil.WithURLParams(r, "taskId", taskID)
+		r.Header.Set("X-User-ID", testUserID)
+		testutil.Call(t, testHandler.ReportTaskMessages, r).Want(http.StatusOK)
+	}
+	read := func() int {
+		var got int
+		dbfx.QueryRow(t, "SELECT (result->>'context_window_percent')::int FROM agent_task_queue WHERE id=$1", taskID).Scan(&got)
+		return got
+	}
+	report(42)
+	if got := read(); got != 42 {
+		t.Fatal(got)
+	}
+	report(9)
+	if got := read(); got != 9 {
+		t.Fatal(got)
+	}
+	dbfx.Exec(t, "UPDATE agent_task_queue SET status='completed' WHERE id=$1", taskID)
+	report(90)
+	if got := read(); got != 9 {
+		t.Fatalf("late telemetry changed terminal result: %d", got)
+	}
+}

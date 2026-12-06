@@ -84,6 +84,7 @@ func (c *codexClient) attachTurnHooks(h codexTurnHooks) {
 
 	c.usageMu.Lock()
 	c.usage = TokenUsage{}
+	c.contextWindowPercent = nil
 	if !h.preserveUsageBaseline {
 		c.usageTotal = codexRawTokenUsage{}
 		c.usageTotalSet = false
@@ -120,10 +121,10 @@ func (c *codexClient) flushAgentMessageDeltasLocked() {
 	c.hookMu.Unlock()
 }
 
-func (c *codexClient) turnUsage() TokenUsage {
+func (c *codexClient) turnUsage() (TokenUsage, *int) {
 	c.usageMu.Lock()
 	defer c.usageMu.Unlock()
-	return c.usage
+	return c.usage, c.contextWindowPercent
 }
 
 // codexProcess is one Codex app-server process. A run either spawns one or,

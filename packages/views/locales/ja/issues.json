@@ -712,6 +712,13 @@
     "wakeup_child_done_stage_single": "ステージ {{stage}} のサブ課題が完了しました"
   },
   "comment": {
+    "execution_model": "モデル",
+    "execution_thinking": "推論レベル",
+    "execution_default": "エージェントの既定値",
+    "execution_for": "次の実行 · {{name}}",
+    "execution_unavailable": "モデルを選択できません。",
+    "context_usage": "コンテキスト使用率 · {{percent}}%",
+    "context_unknown": "コンテキスト使用率は未報告です",
     "add_reaction": "リアクションを追加",
     "collapse_thread": "スレッドを折りたたむ",
     "expand_thread": "スレッドを展開",

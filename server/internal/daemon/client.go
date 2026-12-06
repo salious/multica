@@ -673,17 +673,26 @@ type TaskMessageData struct {
 }
 
 func (c *Client) ReportTaskMessages(ctx context.Context, taskID string, messages []TaskMessageData) error {
-	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/messages", taskID), map[string]any{
-		"messages": messages,
-	}, nil)
+	return c.reportTaskMessageBatch(ctx, taskID, messages, nil)
+}
+
+func (c *Client) reportTaskMessageBatch(ctx context.Context, taskID string, messages []TaskMessageData, percent *int) error {
+	body := map[string]any{"messages": messages}
+	if percent != nil {
+		body["context_window_percent"] = *percent
+	}
+	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/messages", taskID), body, nil)
 }
 
 func (c *Client) CompleteTask(ctx context.Context, taskID, output, branchName, sessionID, workDir string, sessionRolloutMissing bool, retiredSessionID, durableWorkDir string) error {
 	return c.completeTaskWithRetrySchedule(ctx, taskID, output, branchName, sessionID, workDir, sessionRolloutMissing, retiredSessionID, durableWorkDir, defaultTerminalRetrySchedule)
 }
 
-func (c *Client) completeTaskWithRetrySchedule(ctx context.Context, taskID, output, branchName, sessionID, workDir string, sessionRolloutMissing bool, retiredSessionID, durableWorkDir string, schedule []time.Duration) error {
+func (c *Client) completeTaskWithRetrySchedule(ctx context.Context, taskID, output, branchName, sessionID, workDir string, sessionRolloutMissing bool, retiredSessionID, durableWorkDir string, schedule []time.Duration, percent ...*int) error {
 	body := map[string]any{"output": output}
+	if len(percent) > 0 && percent[0] != nil {
+		body["context_window_percent"] = *percent[0]
+	}
 	if branchName != "" {
 		body["branch_name"] = branchName
 	}

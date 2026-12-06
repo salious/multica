@@ -733,6 +733,13 @@
     "wakeup_child_done_stage_single": "Stage {{stage}}'s sub-issue finished"
   },
   "comment": {
+    "execution_model": "Model",
+    "execution_thinking": "Thinking level",
+    "execution_default": "Agent default",
+    "execution_for": "Next run · {{name}}",
+    "execution_unavailable": "Model selection is unavailable for this runtime or account.",
+    "context_usage": "Context window · {{percent}}% used",
+    "context_unknown": "Context usage has not been reported",
     "add_reaction": "Add reaction",
     "collapse_thread": "Collapse thread",
     "expand_thread": "Expand thread",

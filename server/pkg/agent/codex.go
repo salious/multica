@@ -1703,11 +1703,12 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 			runCtx.Err() == nil
 
 		var u TokenUsage
+		var contextPercent *int
 		var cleanupConfirmed bool
 		if parked {
 			// Read usage before parking: the next turn to acquire the process
 			// resets it.
-			u = c.turnUsage()
+			u, contextPercent = c.turnUsage()
 			proc.threadID = threadID
 			b.cfg.WarmPool.Park("codex", threadID, proc)
 		} else {
@@ -1717,7 +1718,7 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 			// lets codex flush OTEL telemetry; a stuck process is killed via the
 			// process-group SIGKILL.
 			cleanupConfirmed = proc.Close()
-			u = c.turnUsage()
+			u, contextPercent = c.turnUsage()
 		}
 
 		if processExitErr != nil {
@@ -1815,6 +1816,7 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 			SessionID:                    threadID,
 			DurationMs:                   duration.Milliseconds(),
 			Usage:                        usageMap,
+			ContextWindowPercent:         contextPercent,
 			codexStartupRefreshRetrySafe: startupRefreshRetrySafe,
 		}
 	}()
@@ -2458,6 +2460,7 @@ type codexClient struct {
 	notificationProtocol string // "unknown", "legacy", "raw"
 	turnCompleted        bool
 
+	contextWindowPercent *int
 	usageMu sync.Mutex
 	usage   TokenUsage // accumulated from turn events
 	// usageTotal is the last accepted cumulative v2 usage snapshot for the
@@ -3948,6 +3951,19 @@ func (c *codexClient) updateThreadTokenUsage(params map[string]any) {
 	total := codexRawTokenUsageFromV2(totalMap)
 	delta := codexRawTokenUsageFromV2(last)
 	c.usageMu.Lock()
+	var changedPercent *int
+	if window := codexInt64(tokenUsage, "modelContextWindow"); window > 0 {
+		if _, ok := last["totalTokens"]; ok {
+			used := codexInt64(last, "totalTokens")
+			if used >= 0 {
+				percent := int(100*float64(min(used, window))/float64(window) + 0.5)
+				if c.contextWindowPercent == nil || *c.contextWindowPercent != percent {
+					c.contextWindowPercent = &percent
+					changedPercent = &percent
+				}
+			}
+		}
+	}
 	if c.usageTotalSet {
 		delta = subtractCodexRawTokenUsage(total, c.usageTotal)
 	}
@@ -3959,6 +3975,9 @@ func (c *codexClient) updateThreadTokenUsage(params map[string]any) {
 	c.usage.CacheReadTokens += u.CacheReadTokens
 	c.usage.CacheWriteTokens += u.CacheWriteTokens
 	c.usageMu.Unlock()
+	if changedPercent != nil && c.onMessage != nil {
+		c.onMessage(Message{Type: MessageContextUsage, ContextWindowPercent: changedPercent})
+	}
 }
 
 func codexRawTokenUsageFromV2(usage map[string]any) codexRawTokenUsage {

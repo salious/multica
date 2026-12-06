@@ -94,6 +94,7 @@ export function ComposerToolbar({
   voice,
   recipients,
   hasRecipients,
+  controls,
   attach,
   mic,
   send,
@@ -102,6 +103,7 @@ export function ComposerToolbar({
   voice: ComposerVoice;
   recipients: ReactNode;
   hasRecipients: boolean;
+  controls?: ReactNode;
   attach: ReactNode;
   mic: ReactNode;
   send: ReactNode;
@@ -123,6 +125,7 @@ export function ComposerToolbar({
       ) : (
         <>
           {!hasRecipients && <div className="flex-1" />}
+          {controls}
           {mic}
           {send}
         </>

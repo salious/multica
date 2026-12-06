@@ -271,6 +271,7 @@ const (
 // reportTerminalTask gives the durable outbox one insertion point without
 // revisiting every task exit when it is added.
 type terminalTaskReport struct {
+	contextWindowPercent *int
 	kind           terminalTaskReportKind
 	taskID         string
 	output         string
@@ -6772,6 +6773,7 @@ func (d *Daemon) reportTaskResult(ctx context.Context, taskID string, result Tas
 			kind:                  terminalTaskReportComplete,
 			taskID:                taskID,
 			output:                result.Comment,
+			contextWindowPercent:  result.ContextWindowPercent,
 			branchName:            result.BranchName,
 			sessionID:             result.SessionID,
 			workDir:               result.WorkDir,
@@ -6922,7 +6924,7 @@ func (d *Daemon) sendTerminalTaskReport(ctx context.Context, report terminalTask
 	}
 	switch report.kind {
 	case terminalTaskReportComplete:
-		return d.client.completeTaskWithRetrySchedule(ctx, report.taskID, report.output, report.branchName, report.sessionID, report.workDir, report.sessionRolloutMissing, report.retiredSessionID, report.durableWorkDir, schedule)
+		return d.client.completeTaskWithRetrySchedule(ctx, report.taskID, report.output, report.branchName, report.sessionID, report.workDir, report.sessionRolloutMissing, report.retiredSessionID, report.durableWorkDir, schedule, report.contextWindowPercent)
 	case terminalTaskReportFail:
 		return d.client.failTaskWithRetrySchedule(ctx, report, schedule)
 	default:
@@ -9943,7 +9945,10 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// Stamp the withhold flag onto whichever TaskResult the status switch below
 	// returns (SessionID is already blanked above); reportTaskResult forwards it
 	// as session_rollout_missing on the terminal callback (MUL-5305).
-	defer func() { taskResult.SessionRolloutMissing = sessionRolloutMissing }()
+	defer func() {
+		taskResult.SessionRolloutMissing = sessionRolloutMissing
+		taskResult.ContextWindowPercent = result.ContextWindowPercent
+	}()
 
 	switch result.Status {
 	case "cleanup_unconfirmed":
@@ -10642,6 +10647,7 @@ func (d *Daemon) executeAndDrain(ctx context.Context, backend agent.Backend, pro
 		var pendingType string
 		var pendingAt time.Time
 		var batch []TaskMessageData
+		var pendingPercent *int
 		callIDToTool := map[string]string{}
 		// Provider IDs can restart on a same-task retry (for example item_0).
 		// Allocate opaque transcript IDs per execution, including orphan results,
@@ -10699,14 +10705,16 @@ func (d *Daemon) executeAndDrain(ctx context.Context, backend agent.Backend, pro
 			mu.Lock()
 			sealPendingLocked()
 			toSend := batch
+			percent := pendingPercent
+			pendingPercent = nil
 			batch = nil
 			mu.Unlock()
 
-			if len(toSend) > 0 {
+			if len(toSend) > 0 || percent != nil {
 				sendCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				if err := d.client.ReportTaskMessages(sendCtx, taskID, toSend); err != nil {
+				if err := d.client.reportTaskMessageBatch(sendCtx, taskID, toSend, percent); err != nil {
 					taskLog.Debug("failed to report task messages", "error", err)
-				} else {
+				} else if len(toSend) > 0 {
 					taskLog.Debug("reported task messages", "count", len(toSend), "last_seq", toSend[len(toSend)-1].Seq)
 				}
 				cancel()
@@ -10765,6 +10773,10 @@ func (d *Daemon) executeAndDrain(ctx context.Context, backend agent.Backend, pro
 				observedAt := time.Now().UTC()
 				lastActivityAt.Store(int64(awakeclock.Now()))
 				switch msg.Type {
+				case agent.MessageContextUsage:
+					mu.Lock()
+					pendingPercent = msg.ContextWindowPercent
+					mu.Unlock()
 				case agent.MessageStatus:
 					// Persist the session/work_dir as soon as the backend
 					// reveals them. Without this, a daemon crash mid-run

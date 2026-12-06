@@ -733,6 +733,13 @@
     "wakeup_child_done_stage_single": "A subtarefa da etapa {{stage}} foi concluída"
   },
   "comment": {
+    "execution_model": "Modelo",
+    "execution_thinking": "Nível de raciocínio",
+    "execution_default": "Padrão do agente",
+    "execution_for": "Próxima execução · {{name}}",
+    "execution_unavailable": "Seleção de modelo indisponível.",
+    "context_usage": "Contexto utilizado · {{percent}}%",
+    "context_unknown": "Uso do contexto não informado",
     "add_reaction": "Adicionar reação",
     "collapse_thread": "Recolher thread",
     "expand_thread": "Expandir thread",
